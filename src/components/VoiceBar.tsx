@@ -15,17 +15,19 @@ const MOCK_ASR_RESULTS = [
 ];
 
 export default function VoiceBar({onRecordStart, onRecordEnd}: VoiceBarProps) {
-  const {height: keyboardHeight} = useReanimatedKeyboardAnimation();
+  const {height, progress} = useReanimatedKeyboardAnimation();
   const [isPressed, setIsPressed] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isRecordingRef = useRef(false);
 
-  // 吸附在键盘顶部，keyboard-controller 的 height 是负值（键盘弹起时）
   const animatedStyle = useAnimatedStyle(() => {
-    const kbHeight = Math.abs(keyboardHeight.value);
+    // height.value 是负值（键盘弹起时如 -336），取绝对值作为 bottom
+    const kbHeight = Math.abs(height.value);
+    const visible = progress.value > 0.1;
     return {
-      transform: [{translateY: -kbHeight}],
-      opacity: kbHeight > 0 ? 1 : 0,
+      bottom: kbHeight,
+      opacity: visible ? 1 : 0,
+      pointerEvents: visible ? 'auto' : 'none',
     };
   });
 
@@ -42,7 +44,6 @@ export default function VoiceBar({onRecordStart, onRecordEnd}: VoiceBarProps) {
     setIsPressed(false);
     isRecordingRef.current = false;
 
-    // 模拟 ASR 延迟返回结果
     if (timerRef.current) {
       clearTimeout(timerRef.current);
     }
