@@ -14,7 +14,7 @@
     "react-native": "0.79.0",
     "react-native-gesture-handler": "^3.0.0",
     "react-native-keyboard-controller": "^1.21.10",
-    "react-native-reanimated": "^4.4.1"
+    "react-native-reanimated": "^3.19.5"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
