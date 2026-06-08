@@ -1,6 +1,9 @@
 import React, {useCallback, useRef, useState} from 'react';
-import {View, Text, StyleSheet, Pressable} from 'react-native';
-import Animated, {useAnimatedStyle} from 'react-native-reanimated';
+import {Text, StyleSheet, Pressable} from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+} from 'react-native-reanimated';
 import {useReanimatedKeyboardAnimation} from 'react-native-keyboard-controller';
 
 interface VoiceBarProps {
@@ -8,7 +11,6 @@ interface VoiceBarProps {
   onRecordEnd: (result: string) => void;
 }
 
-// 模拟 ASR 识别结果
 const MOCK_ASR_RESULTS = [
   '该员工主动表达过向QSC SL方向发展的意愿，熟练掌握生产区/服务区岗位操作标准，日常工作中能以积极专业的方式与团队沟通协作，并持续展现对顾客满意度的承诺。推荐纳入候选人储备池。',
   '工作积极主动，责任心强，具备良好的团队协作能力和沟通技巧，多次获得顾客好评。',
@@ -16,13 +18,20 @@ const MOCK_ASR_RESULTS = [
 ];
 
 export default function VoiceBar({onRecordStart, onRecordEnd}: VoiceBarProps) {
-  const {height} = useReanimatedKeyboardAnimation();
+  const {height, progress} = useReanimatedKeyboardAnimation();
   const [isPressed, setIsPressed] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // 键盘是否完全弹起
+  const isKeyboardVisible = useDerivedValue(() => progress.value > 0.1);
+
   const animatedStyle = useAnimatedStyle(() => {
     return {
-      transform: [{translateY: -height.value}],
+      // 贴在键盘顶部：bottom = 键盘高度
+      bottom: height.value,
+      // 键盘未弹起时隐藏
+      opacity: isKeyboardVisible.value ? 1 : 0,
+      pointerEvents: isKeyboardVisible.value ? 'auto' : 'none',
     };
   });
 
@@ -33,7 +42,6 @@ export default function VoiceBar({onRecordStart, onRecordEnd}: VoiceBarProps) {
 
   const handlePressOut = useCallback(() => {
     setIsPressed(false);
-    // 模拟 ASR 延迟返回结果
     timerRef.current = setTimeout(() => {
       const randomIdx = Math.floor(Math.random() * MOCK_ASR_RESULTS.length);
       onRecordEnd(MOCK_ASR_RESULTS[randomIdx]);
@@ -59,9 +67,9 @@ export default function VoiceBar({onRecordStart, onRecordEnd}: VoiceBarProps) {
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    bottom: 0,
     left: 0,
     right: 0,
+    bottom: 0,
     paddingHorizontal: 16,
     paddingVertical: 8,
     backgroundColor: '#F8F8F8',
