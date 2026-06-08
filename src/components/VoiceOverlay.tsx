@@ -1,5 +1,7 @@
 import React, {useCallback, useRef, useState} from 'react';
 import {View, Text, StyleSheet, Pressable, Dimensions} from 'react-native';
+import Animated, {useAnimatedStyle} from 'react-native-reanimated';
+import {useReanimatedKeyboardAnimation} from 'react-native-keyboard-controller';
 
 interface VoiceOverlayProps {
   text: string;
@@ -26,6 +28,7 @@ export default function VoiceOverlay({
 }: VoiceOverlayProps) {
   const [isReRecording, setIsReRecording] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const {height} = useReanimatedKeyboardAnimation();
 
   const handleReRecordStart = useCallback(() => {
     setIsReRecording(true);
@@ -43,6 +46,13 @@ export default function VoiceOverlay({
     }, 600);
   }, [onReRecordEnd]);
 
+  // 底部区域根据键盘高度上移
+  const bottomStyle = useAnimatedStyle(() => {
+    return {
+      paddingBottom: Math.abs(height.value) + 20,
+    };
+  });
+
   return (
     <View style={styles.container}>
       {/* 顶部标题 */}
@@ -50,7 +60,7 @@ export default function VoiceOverlay({
         <Text style={styles.headerTitle}>提名候选人</Text>
       </View>
 
-      {/* ASR 识别结果 */}
+      {/* 中间区域：ASR结果 + 操作按钮 */}
       <View style={styles.content}>
         <View style={styles.resultCard}>
           <Text style={styles.resultText}>
@@ -69,8 +79,8 @@ export default function VoiceOverlay({
         </View>
       </View>
 
-      {/* 底部按住重新说 - 吸附底部 */}
-      <View style={styles.bottomArea}>
+      {/* 底部按住重新说 - 自适应键盘高度 */}
+      <Animated.View style={[styles.bottomArea, bottomStyle]}>
         {/* 彩色弧形装饰 */}
         <View style={styles.arcDecoration}>
           <View style={[styles.arc, styles.arcRed]} />
@@ -93,7 +103,7 @@ export default function VoiceOverlay({
             {isReRecording ? '松开结束' : '按住重新说'}
           </Text>
         </Pressable>
-      </View>
+      </Animated.View>
     </View>
   );
 }

@@ -69,13 +69,13 @@ export default function NominationScreen() {
           {/* 候选人信息 */}
           <View style={styles.userInfo}>
             <Image
-              source={{uri: 'https://placekitten.com/80/80'}}
+              source={{uri: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=600'}}
               style={styles.avatar}
             />
             <View style={styles.userMeta}>
-              <Text style={styles.userName}>孙婷(16200035)</Text>
+              <Text style={styles.userName}>张三(1654321)</Text>
               <View style={styles.tags}>
-                <Text style={styles.tag}>CBP</Text>
+                <Text style={styles.tag}>CTO</Text>
                 <Text style={styles.tag}>全职</Text>
               </View>
             </View>
