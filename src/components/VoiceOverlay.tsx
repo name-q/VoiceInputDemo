@@ -81,12 +81,6 @@ export default function VoiceOverlay({
 
       {/* 底部按住重新说 - 自适应键盘高度 */}
       <Animated.View style={[styles.bottomArea, bottomStyle]}>
-        {/* 彩色弧形装饰 */}
-        <View style={styles.arcDecoration}>
-          <View style={[styles.arc, styles.arcRed]} />
-          <View style={[styles.arc, styles.arcOrange]} />
-          <View style={[styles.arc, styles.arcYellow]} />
-        </View>
         <Pressable
           onLongPress={handleReRecordStart}
           onPressOut={handleReRecordEnd}
