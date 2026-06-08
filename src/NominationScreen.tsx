@@ -6,7 +6,8 @@ import {
   StyleSheet,
   SafeAreaView,
   Image,
-  TouchableOpacity,
+  Pressable,
+  Keyboard,
   StatusBar,
 } from 'react-native';
 import VoiceBar from './components/VoiceBar';
@@ -19,34 +20,48 @@ export default function NominationScreen() {
   const [showConfirm, setShowConfirm] = useState(false);
   const inputRef = useRef<TextInput>(null);
 
+  // 长按开始录音
   const handleRecordStart = useCallback(() => {
     setIsRecording(true);
     setAsrResult('');
     setShowConfirm(false);
   }, []);
 
+  // 松手结束录音，收到 ASR 结果后展示确认浮层
   const handleRecordEnd = useCallback((result: string) => {
     setIsRecording(false);
     setAsrResult(result);
     setShowConfirm(true);
   }, []);
 
+  // 确认：文字写入输入框 + 收起键盘
   const handleConfirm = useCallback(() => {
-    setText(prev => (prev ? prev + ' ' + asrResult : asrResult));
+    setText(prev => (prev ? prev + asrResult : asrResult));
     setShowConfirm(false);
     setAsrResult('');
-    // 确认后收起键盘
-    inputRef.current?.blur();
+    Keyboard.dismiss();
   }, [asrResult]);
 
+  // 取消：丢弃结果，回到键盘态
   const handleCancel = useCallback(() => {
     setShowConfirm(false);
     setAsrResult('');
   }, []);
 
+  // 重新录音（在确认浮层中按住重新说）
+  const handleReRecord = useCallback(() => {
+    setIsRecording(true);
+  }, []);
+
+  // 重新录音结束
+  const handleReRecordEnd = useCallback((result: string) => {
+    setIsRecording(false);
+    setAsrResult(result);
+  }, []);
+
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle="light-content" />
       <View style={styles.overlay}>
         <View style={styles.card}>
           <Text style={styles.title}>提名候选人</Text>
@@ -66,7 +81,7 @@ export default function NominationScreen() {
             </View>
           </View>
 
-          {/* 推荐理由 */}
+          {/* 推荐理由输入框 */}
           <Text style={styles.label}>
             推荐理由<Text style={styles.required}>*</Text>
           </Text>
@@ -83,18 +98,23 @@ export default function NominationScreen() {
 
           {/* 底部按钮 */}
           <View style={styles.footer}>
-            <TouchableOpacity style={styles.cancelBtn}>
+            <Pressable style={styles.cancelBtn}>
               <Text style={styles.cancelText}>取消</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.submitBtn}>
+            </Pressable>
+            <Pressable style={styles.submitBtn}>
               <Text style={styles.submitText}>确认提交</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </View>
       </View>
 
       {/* 键盘上方吸附的语音按钮 */}
-      <VoiceBar onRecordStart={handleRecordStart} onRecordEnd={handleRecordEnd} />
+      {!showConfirm && (
+        <VoiceBar
+          onRecordStart={handleRecordStart}
+          onRecordEnd={handleRecordEnd}
+        />
+      )}
 
       {/* 录音确认浮层 */}
       {showConfirm && (
@@ -102,7 +122,8 @@ export default function NominationScreen() {
           text={asrResult}
           onConfirm={handleConfirm}
           onCancel={handleCancel}
-          onReRecord={handleRecordStart}
+          onReRecord={handleReRecord}
+          onReRecordEnd={handleReRecordEnd}
         />
       )}
     </SafeAreaView>

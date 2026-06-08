@@ -1,9 +1,6 @@
 import React, {useCallback, useRef, useState} from 'react';
 import {Text, StyleSheet, Pressable} from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useDerivedValue,
-} from 'react-native-reanimated';
+import Animated, {useAnimatedStyle} from 'react-native-reanimated';
 import {useReanimatedKeyboardAnimation} from 'react-native-keyboard-controller';
 
 interface VoiceBarProps {
@@ -18,34 +15,41 @@ const MOCK_ASR_RESULTS = [
 ];
 
 export default function VoiceBar({onRecordStart, onRecordEnd}: VoiceBarProps) {
-  const {height, progress} = useReanimatedKeyboardAnimation();
+  const {height: keyboardHeight} = useReanimatedKeyboardAnimation();
   const [isPressed, setIsPressed] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isRecordingRef = useRef(false);
 
-  // 键盘是否完全弹起
-  const isKeyboardVisible = useDerivedValue(() => progress.value > 0.1);
-
+  // 吸附在键盘顶部，keyboard-controller 的 height 是负值（键盘弹起时）
   const animatedStyle = useAnimatedStyle(() => {
+    const kbHeight = Math.abs(keyboardHeight.value);
     return {
-      // 贴在键盘顶部：bottom = 键盘高度
-      bottom: height.value,
-      // 键盘未弹起时隐藏
-      opacity: isKeyboardVisible.value ? 1 : 0,
-      pointerEvents: isKeyboardVisible.value ? 'auto' : 'none',
+      transform: [{translateY: -kbHeight}],
+      opacity: kbHeight > 0 ? 1 : 0,
     };
   });
 
   const handlePressIn = useCallback(() => {
     setIsPressed(true);
+    isRecordingRef.current = true;
     onRecordStart();
   }, [onRecordStart]);
 
   const handlePressOut = useCallback(() => {
+    if (!isRecordingRef.current) {
+      return;
+    }
     setIsPressed(false);
+    isRecordingRef.current = false;
+
+    // 模拟 ASR 延迟返回结果
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+    }
     timerRef.current = setTimeout(() => {
       const randomIdx = Math.floor(Math.random() * MOCK_ASR_RESULTS.length);
       onRecordEnd(MOCK_ASR_RESULTS[randomIdx]);
-    }, 500);
+    }, 600);
   }, [onRecordEnd]);
 
   return (
@@ -53,7 +57,7 @@ export default function VoiceBar({onRecordStart, onRecordEnd}: VoiceBarProps) {
       <Pressable
         onLongPress={handlePressIn}
         onPressOut={handlePressOut}
-        delayLongPress={200}
+        delayLongPress={150}
         style={[styles.button, isPressed && styles.buttonActive]}>
         <Text style={styles.icon}>🎙</Text>
         <Text style={[styles.text, isPressed && styles.textActive]}>
